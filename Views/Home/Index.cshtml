@@ -1,8 +1,22 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model List<string>
+@*
+	For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<h3>@ViewBag.Titulo</h3>
+<p>Estos son nuestros clientes:</p>
+<ul>
+	@foreach (string s in Model)
+	{
+		<li>@s</li>
+	}
+</ul>
+@if (!User.Identity.IsAuthenticated)
+{
+	await Html.RenderPartialAsync("_Login", new LoginView());
+	<a href="@Url.RouteUrl("login")">Ir al login</a>
+}
+<!--
+<partial name="_Login.cshtml" />
+-->
