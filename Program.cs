@@ -101,12 +101,12 @@ Singleton objects are the same for every object and every request.
 */
 //Add IHttpContextAccessor
 builder.Services.AddHttpContextAccessor();//Para recuperar el user entre otros datos
-//builder.Services.AddScoped<IRepositorio<Propietario>, RepositorioPropietario>();
+builder.Services.AddScoped<IRepositorio<Propietario>, RepositorioPropietario>();
 builder.Services.AddScoped<IRepositorioPropietario, RepositorioPropietario>();
 //builder.Services.AddScoped<IRepositorioPropietario, RepositorioPropietarioMySql>();
-//builder.Services.AddScoped<IRepositorio<Inquilino>, RepositorioInquilino>();
-//builder.Services.AddScoped<IRepositorioInquilino, RepositorioInquilino>();
-//builder.Services.AddScoped<IRepositorioInmueble, RepositorioInmueble>();
+builder.Services.AddScoped<IRepositorio<Inquilino>, RepositorioInquilino>();
+builder.Services.AddScoped<IRepositorioInquilino, RepositorioInquilino>();
+builder.Services.AddScoped<IRepositorioInmueble, RepositorioInmueble>();
 //builder.Services.AddScoped<IRepositorioImagen, RepositorioImagen>();
 builder.Services.AddScoped<IRepositorioUsuario, RepositorioUsuario>();
 // SOLO SI USA ENTITY FRAMEWORK:

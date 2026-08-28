@@ -61,7 +61,7 @@ namespace InmobiliariaEpardo.Models
 			}
 			return res;
 		}
-		public int Modificacion(Usuario e)
+		public int ModificacionAv(Usuario e)
 		{
 			int res = -1;
 			using (SqlConnection connection = new SqlConnection(connectionString))
@@ -86,7 +86,47 @@ namespace InmobiliariaEpardo.Models
 			}
 			return res;
 		}
-
+		public int Modificacion(Usuario e)
+		{
+			int res = -1;
+			using (SqlConnection connection = new SqlConnection(connectionString))
+			{
+				string sql = $"UPDATE Usuario SET Nombre=@nombre, Apellido=@apellido, Rol=@rol " +
+					$"WHERE Id = @id";
+				using (SqlCommand command = new SqlCommand(sql, connection))
+				{
+					command.CommandType = CommandType.Text;
+					command.Parameters.AddWithValue("@nombre", e.Nombre);
+					command.Parameters.AddWithValue("@apellido", e.Apellido);
+					command.Parameters.AddWithValue("@rol", e.Rol);
+					command.Parameters.AddWithValue("@id", e.Id);
+					connection.Open();
+					res = command.ExecuteNonQuery();
+					connection.Close();
+				}
+			}
+			return res;
+		}
+		public int ModificarPass(Usuario e)
+		{
+			int res = -1;
+			using (SqlConnection connection = new SqlConnection(connectionString))
+			{
+				string sql = $"UPDATE Usuario SET Clave=@clave " +
+					$"WHERE Id = @id";
+				using (SqlCommand command = new SqlCommand(sql, connection))
+				{
+					command.CommandType = CommandType.Text;
+			
+					command.Parameters.AddWithValue("@clave", e.Clave);
+					command.Parameters.AddWithValue("@id", e.Id);
+					connection.Open();
+					res = command.ExecuteNonQuery();
+					connection.Close();
+				}
+			}
+			return res;
+		}
 		public IList<Usuario> ObtenerLista(int paginaNro = 1, int tamPagina = 10)
 		{
 			IList<Usuario> res = new List<Usuario>();

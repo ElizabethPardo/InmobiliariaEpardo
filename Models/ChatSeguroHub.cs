@@ -28,7 +28,7 @@ namespace InmobiliariaEpardo.Controllers
 				// Context.UserIdentifier es el IdPropietario (ver UserIdProvider).
 				if (!int.TryParse(Context.UserIdentifier, out var propietarioId))
 					return;
-				var p = await context.Propietarios.FirstOrDefaultAsync(x => x.IdPropietario == propietarioId);
+				var p = await context.Propietarios.FirstOrDefaultAsync(x => x.Id == propietarioId);
 				if (p == null)
 					return;//token válido pero el propietario ya no existe: no se registra la conexión
 				var otros = await context.Conectados.Where(x => x.Usuario != Context.UserIdentifier).ToListAsync();

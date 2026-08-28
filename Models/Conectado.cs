@@ -21,7 +21,7 @@ namespace InmobiliariaEpardo.Models
 		public Conectado(Propietario p)
 		{
 			// Usuario es el UserIdentifier del chat: el IdPropietario, no el email.
-			Usuario = p.IdPropietario.ToString();
+			Usuario = p.Id.ToString();
 			Nombre = p.Nombre + " " + p.Apellido;
 		}
 	}

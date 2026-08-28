@@ -8,5 +8,6 @@ namespace InmobiliariaEpardo.Models
 	public interface IRepositorioUsuario : IRepositorio<Usuario>
 	{
 		Usuario? ObtenerPorEmail(string email);
+		 int ModificarPass(Usuario u);
 	}
 }

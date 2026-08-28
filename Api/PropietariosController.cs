@@ -66,7 +66,7 @@ namespace InmobiliariaEpardo.Api
 				/*var res = contexto.Propietarios.Select(x => new { x.Nombre, x.Apellido, x.Email })
 					.SingleOrDefault(x => x.IdPropietario == propietarioId);*/
 				// Se busca por clave primaria: el email es mutable y no tiene índice único.
-				var res = await contexto.Propietarios.SingleOrDefaultAsync(x => x.IdPropietario == propietarioId);
+				var res = await contexto.Propietarios.SingleOrDefaultAsync(x => x.Id == propietarioId);
 				return Ok(res);
 			}
 			catch (Exception ex)
@@ -81,7 +81,7 @@ namespace InmobiliariaEpardo.Api
 		{
 			try
 			{
-				var entidad = await contexto.Propietarios.SingleOrDefaultAsync(x => x.IdPropietario == id);
+				var entidad = await contexto.Propietarios.SingleOrDefaultAsync(x => x.Id == id);
 				return entidad != null ? Ok(entidad) : NotFound();
 			}
 			catch (Exception ex)
@@ -215,7 +215,7 @@ namespace InmobiliariaEpardo.Api
 						// Identificador estable: es el que se usa para consultar.
 						// NameClaimType está configurado a NameIdentifier (ver Program.cs),
 						// así que este claim es el que devuelve User.Identity.Name.
-						new Claim(ClaimTypes.NameIdentifier, p.IdPropietario.ToString()),
+						new Claim(ClaimTypes.NameIdentifier, p.Id.ToString()),
 						new Claim(ClaimTypes.Name, p.Email),
 						new Claim("FullName", p.Nombre + " " + p.Apellido),
 						new Claim(ClaimTypes.Role, "Propietario"),
@@ -247,7 +247,7 @@ namespace InmobiliariaEpardo.Api
 				{
 					await contexto.Propietarios.AddAsync(entidad);
 					contexto.SaveChanges();
-					return CreatedAtAction(nameof(Get), new { id = entidad.IdPropietario }, entidad);
+					return CreatedAtAction(nameof(Get), new { id = entidad.Id }, entidad);
 				}
 				return BadRequest();
 			}
@@ -265,7 +265,7 @@ namespace InmobiliariaEpardo.Api
 			{
 				if (ModelState.IsValid)
 				{
-					entidad.IdPropietario = id;
+					entidad.Id = id;
 					var original = await contexto.Propietarios.FindAsync(id);
 					if (original == null)
 						return NotFound();

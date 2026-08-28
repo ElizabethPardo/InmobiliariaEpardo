@@ -1,15 +1,17 @@
-using Microsoft.Extensions.Configuration;
 using System;
+using System.Data.SqlClient;
 using System.Collections.Generic;
-using System.Data;
-using Microsoft.Data.SqlClient;
+
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
+using System.Data;
 
 namespace InmobiliariaEpardo.Models
 {
-	public class RepositorioPropietario : RepositorioBase, IRepositorioPropietario
+    public class RepositorioPropietario : RepositorioBase, IRepositorioPropietario
 	{
+
 		public RepositorioPropietario(IConfiguration configuration) : base(configuration)
 		{
 
@@ -20,22 +22,22 @@ namespace InmobiliariaEpardo.Models
 			int res = -1;
 			using (SqlConnection connection = new SqlConnection(connectionString))
 			{
-				string sql = @"INSERT INTO Propietarios 
-					(Nombre, Apellido, Dni, Telefono, Email, Clave)
-					VALUES (@nombre, @apellido, @dni, @telefono, @email, @clave);
-					SELECT SCOPE_IDENTITY();";//devuelve el id insertado (LAST_INSERT_ID para mysql)
+				string sql = $"INSERT INTO Propietarios (Nombre, Apellido, Dni,Direccion, Telefono, Email,Clave) " +
+					$"VALUES (@nombre, @apellido, @dni,@direccion, @telefono, @email,@clave);" +
+					"SELECT SCOPE_IDENTITY();";//devuelve el id insertado (LAST_INSERT_ID para mysql)
 				using (SqlCommand command = new SqlCommand(sql, connection))
 				{
 					command.CommandType = CommandType.Text;
 					command.Parameters.AddWithValue("@nombre", p.Nombre);
 					command.Parameters.AddWithValue("@apellido", p.Apellido);
 					command.Parameters.AddWithValue("@dni", p.Dni);
+					command.Parameters.AddWithValue("@direccion", p.Direccion);
 					command.Parameters.AddWithValue("@telefono", p.Telefono);
 					command.Parameters.AddWithValue("@email", p.Email);
 					command.Parameters.AddWithValue("@clave", p.Clave);
 					connection.Open();
 					res = Convert.ToInt32(command.ExecuteScalar());
-					p.IdPropietario = res;
+					p.Id = res;
 					connection.Close();
 				}
 			}
@@ -46,7 +48,7 @@ namespace InmobiliariaEpardo.Models
 			int res = -1;
 			using (SqlConnection connection = new SqlConnection(connectionString))
 			{
-				string sql = "DELETE FROM Propietarios WHERE IdPropietario = @id";
+				string sql = $"DELETE FROM Propietarios WHERE Id = @id";
 				using (SqlCommand command = new SqlCommand(sql, connection))
 				{
 					command.CommandType = CommandType.Text;
@@ -58,24 +60,25 @@ namespace InmobiliariaEpardo.Models
 			}
 			return res;
 		}
+
 		public int Modificacion(Propietario p)
 		{
 			int res = -1;
 			using (SqlConnection connection = new SqlConnection(connectionString))
 			{
-				string sql = @"UPDATE Propietarios 
-					SET Nombre=@nombre, Apellido=@apellido, Dni=@dni, Telefono=@telefono, Email=@email, Clave=@clave
-					WHERE IdPropietario = @id";
+				string sql = $"UPDATE Propietarios SET Nombre=@nombre, Apellido=@apellido, Dni=@dni,Direccion=@direccion, Telefono=@telefono, Email=@email " +
+					$"WHERE Id = @id";
 				using (SqlCommand command = new SqlCommand(sql, connection))
 				{
 					command.CommandType = CommandType.Text;
 					command.Parameters.AddWithValue("@nombre", p.Nombre);
 					command.Parameters.AddWithValue("@apellido", p.Apellido);
 					command.Parameters.AddWithValue("@dni", p.Dni);
+					command.Parameters.AddWithValue("@direccion", p.Direccion);
 					command.Parameters.AddWithValue("@telefono", p.Telefono);
 					command.Parameters.AddWithValue("@email", p.Email);
-					command.Parameters.AddWithValue("@clave", p.Clave);
-					command.Parameters.AddWithValue("@id", p.IdPropietario);
+					//command.Parameters.AddWithValue("@clave", p.Clave);
+					command.Parameters.AddWithValue("@id", p.Id);
 					connection.Open();
 					res = command.ExecuteNonQuery();
 					connection.Close();
@@ -84,18 +87,13 @@ namespace InmobiliariaEpardo.Models
 			return res;
 		}
 
-		public IList<Propietario> ObtenerLista(int paginaNro = 1, int tamPagina = 10)
+		public IList<Propietario> ObtenerTodos()
 		{
 			IList<Propietario> res = new List<Propietario>();
 			using (SqlConnection connection = new SqlConnection(connectionString))
 			{
-				string sql = @$"
-					SELECT IdPropietario, Nombre, Apellido, Dni, Telefono, Email, Clave
-					FROM Propietarios
-					ORDER BY IdPropietario
-					OFFSET {(paginaNro - 1) * tamPagina} ROW
-					FETCH NEXT {tamPagina} ROWS ONLY
-				";
+				string sql = $"SELECT Id, Nombre, Apellido, Dni, Direccion,Telefono, Email" +
+					$" FROM Propietarios";
 				using (SqlCommand command = new SqlCommand(sql, connection))
 				{
 					command.CommandType = CommandType.Text;
@@ -105,54 +103,30 @@ namespace InmobiliariaEpardo.Models
 					{
 						Propietario p = new Propietario
 						{
-							IdPropietario = reader.GetInt32(nameof(Propietario.IdPropietario)),//más seguro
-							Nombre = reader.GetString(nameof(Propietario.Nombre)),
-							Apellido = reader.GetString(nameof(Propietario.Apellido)),
-							Dni = reader.GetString(nameof(Propietario.Dni)),
-							Telefono = reader.GetString(nameof(Propietario.Telefono)),
-							Email = reader.GetString(nameof(Propietario.Email)),
-							Clave = reader.GetString(nameof(Propietario.Clave)),
+							Id = reader.GetInt32(0),
+							Nombre = reader.GetString(1),
+							Apellido = reader.GetString(2),
+							Dni = reader.GetString(3),
+							Direccion = reader.GetString(4),
+							Telefono = reader.GetString(5),
+							Email = reader.GetString(6),
 						};
 						res.Add(p);
 					}
 					connection.Close();
 				}
+
+				return res;
 			}
-			return res;
 		}
 
-		public int ObtenerCantidad()
+		public Propietario ObtenerPorId(int id)
 		{
-			int res = 0;
+			Propietario p = null;
 			using (SqlConnection connection = new SqlConnection(connectionString))
 			{
-				string sql = @$"
-					SELECT COUNT(IdPropietario)
-					FROM Propietarios
-				";
-				using (SqlCommand command = new SqlCommand(sql, connection))
-				{
-					command.CommandType = CommandType.Text;
-					connection.Open();
-					var reader = command.ExecuteReader();
-					if (reader.Read())
-					{
-						res = reader.GetInt32(0);
-					}
-					connection.Close();
-				}
-			}
-			return res;
-		}
-
-		public Propietario? ObtenerPorId(int id)
-		{
-			Propietario? p = null;
-			using (SqlConnection connection = new SqlConnection(connectionString))
-			{
-				string sql = @"SELECT IdPropietario, Nombre, Apellido, Dni, Telefono, Email, Clave 
-					FROM Propietarios
-					WHERE IdPropietario=@id";
+				string sql = $"SELECT Id, Nombre, Apellido, Dni,Direccion, Telefono, Email FROM Propietarios" +
+					$" WHERE Id=@id";
 				using (SqlCommand command = new SqlCommand(sql, connection))
 				{
 					command.Parameters.Add("@id", SqlDbType.Int).Value = id;
@@ -163,13 +137,14 @@ namespace InmobiliariaEpardo.Models
 					{
 						p = new Propietario
 						{
-							IdPropietario = reader.GetInt32(nameof(Propietario.IdPropietario)),
-							Nombre = reader.GetString("Nombre"),
-							Apellido = reader.GetString("Apellido"),
-							Dni = reader.GetString("Dni"),
-							Telefono = reader.GetString("Telefono"),
-							Email = reader.GetString("Email"),
-							Clave = reader.GetString("Clave"),
+							Id = reader.GetInt32(0),
+							Nombre = reader.GetString(1),
+							Apellido = reader.GetString(2),
+							Dni = reader.GetString(3),
+							Direccion = reader.GetString(4),
+							Telefono = reader.GetString(5),
+							Email = reader.GetString(6),
+							//Clave = reader.GetString(7),
 						};
 					}
 					connection.Close();
@@ -178,14 +153,13 @@ namespace InmobiliariaEpardo.Models
 			return p;
 		}
 
-		public Propietario? ObtenerPorEmail(string email)
+		public Propietario ObtenerPorEmail(string email)
 		{
-			Propietario? p = null;
+			Propietario p = null;
 			using (SqlConnection connection = new SqlConnection(connectionString))
 			{
-				string sql = @"SELECT IdPropietario, Nombre, Apellido, Dni, Telefono, Email, Clave 
-					FROM Propietarios
-					WHERE Email=@email";
+				string sql = $"SELECT Id, Nombre, Apellido, Dni,Direccion, Telefono, Email FROM Propietarios" +
+					$" WHERE Email=@email";
 				using (SqlCommand command = new SqlCommand(sql, connection))
 				{
 					command.CommandType = CommandType.Text;
@@ -196,13 +170,14 @@ namespace InmobiliariaEpardo.Models
 					{
 						p = new Propietario
 						{
-							IdPropietario = reader.GetInt32(nameof(Propietario.IdPropietario)),
-							Nombre = reader.GetString("Nombre"),
-							Apellido = reader.GetString("Apellido"),
-							Dni = reader.GetString("Dni"),
-							Telefono = reader.GetString("Telefono"),
-							Email = reader.GetString("Email"),
-							Clave = reader.GetString("Clave"),
+							Id = reader.GetInt32(0),
+							Nombre = reader.GetString(1),
+							Apellido = reader.GetString(2),
+							Dni = reader.GetString(3),
+							Direccion = reader.GetString(4),
+							Telefono = reader.GetString(5),
+							Email = reader.GetString(6),
+							//Clave = reader.GetString(6),
 						};
 					}
 					connection.Close();
@@ -214,12 +189,12 @@ namespace InmobiliariaEpardo.Models
 		public IList<Propietario> BuscarPorNombre(string nombre)
 		{
 			List<Propietario> res = new List<Propietario>();
+			Propietario p = null;
 			nombre = "%" + nombre + "%";
 			using (SqlConnection connection = new SqlConnection(connectionString))
 			{
-				string sql = @"SELECT IdPropietario, Nombre, Apellido, Dni, Telefono, Email, Clave 
-					FROM Propietarios
-					WHERE Nombre LIKE @nombre OR Apellido LIKE @nombre";
+				string sql = $"SELECT Id, Nombre, Apellido, Dni,Direccion,Telefono, Email FROM Propietarios" +
+					$" WHERE Nombre LIKE @nombre OR Apellido LIKE @nombre";
 				using (SqlCommand command = new SqlCommand(sql, connection))
 				{
 					command.Parameters.Add("@nombre", SqlDbType.VarChar).Value = nombre;
@@ -228,15 +203,16 @@ namespace InmobiliariaEpardo.Models
 					var reader = command.ExecuteReader();
 					while (reader.Read())
 					{
-						var p = new Propietario
+						p = new Propietario
 						{
-							IdPropietario = reader.GetInt32(nameof(Propietario.IdPropietario)),
-							Nombre = reader.GetString("Nombre"),
-							Apellido = reader.GetString("Apellido"),
-							Dni = reader.GetString("Dni"),
-							Telefono = reader.GetString("Telefono"),
-							Email = reader.GetString("Email"),
-							Clave = reader.GetString("Clave"),
+							Id = reader.GetInt32(0),
+							Nombre = reader.GetString(1),
+							Apellido = reader.GetString(2),
+							Dni = reader.GetString(3),
+							Direccion = reader.GetString(4),
+							Telefono = reader.GetString(5),
+							Email = reader.GetString(6),
+							
 						};
 						res.Add(p);
 					}
@@ -246,5 +222,63 @@ namespace InmobiliariaEpardo.Models
 			return res;
 		}
 
-	}
+       public IList<Propietario> ObtenerLista(int paginaNro = 1, int tamPagina = 10)
+		{
+			IList<Propietario> res = new List<Propietario>();
+			using (SqlConnection connection = new SqlConnection(connectionString))
+			{
+				string sql = @$"
+					SELECT Id, Nombre, Apellido,Dni,Direccion,Telefono,Email, Clave
+					FROM Propietarios
+					ORDER BY Id
+					OFFSET {(paginaNro - 1) * tamPagina} ROW
+					FETCH NEXT {tamPagina} ROWS ONLY";
+				using (SqlCommand command = new SqlCommand(sql, connection))
+				{
+					command.CommandType = CommandType.Text;
+					connection.Open();
+					var reader = command.ExecuteReader();
+					while (reader.Read())
+					{
+						Propietario e = new Propietario
+						{
+							Id = reader.GetInt32("Id"),
+							Nombre = reader.GetString("Nombre"),
+							Apellido = reader.GetString("Apellido"),
+							Dni = reader.GetString("Dni"),
+							Direccion = reader.GetString("Direccion"),
+							Telefono = reader.GetString("Telefono"),
+							//Avatar = reader["Avatar"] is DBNull ? null : reader.GetString("Avatar"),
+							Email = reader.GetString("Email"),
+							Clave = reader.GetString("Clave"),
+							//Rol = reader.GetInt32("Rol"),
+						};
+						res.Add(e);
+					}
+					connection.Close();
+				}
+			}
+			return res;
+		}
+
+       	public int ObtenerCantidad()
+		{
+			int res = 0;
+			using (SqlConnection connection = new SqlConnection(connectionString))
+			{
+				string sql = @$"
+					SELECT COUNT({nameof(Usuario.Id)})
+					FROM Usuarios
+				";
+				using (SqlCommand command = new SqlCommand(sql, connection))
+				{
+					command.CommandType = CommandType.Text;
+					connection.Open();
+					res = Convert.ToInt32(command.ExecuteScalar());
+					connection.Close();
+				}
+			}
+			return res;
+		}
+    }
 }

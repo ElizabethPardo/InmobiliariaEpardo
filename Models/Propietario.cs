@@ -10,13 +10,15 @@ namespace InmobiliariaEpardo.Models
 	{
 		[Key]
 		[Display(Name = "Código Int.")]
-		public int IdPropietario { get; set; }
+		public int Id { get; set; }
 		[Required]
 		public string Nombre { get; set; } = "";
 		[Required]
 		public string Apellido { get; set; } = "";
 		[Required]
 		public string Dni { get; set; } = "";
+		[Required]
+		public string Direccion { get; set; }= "";
 		[Display(Name = "Teléfono")]
 		public string Telefono { get; set; } = "";
 		[Required, EmailAddress]

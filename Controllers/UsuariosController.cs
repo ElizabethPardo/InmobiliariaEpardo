@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Net.Http.Headers;
 
@@ -119,58 +120,90 @@ namespace InmobiliariaEpardo.Models
 
 		// GET: Usuarios/Edit/5
 		[Authorize]
-		public ActionResult Perfil()
-		{
-			ViewData["Title"] = "Mi perfil";
-			// Identity.Name ahora es el Id: se busca por clave primaria, no por email.
-			var u = repositorio.ObtenerPorId(this.UsuarioId());
-			ViewBag.Roles = Usuario.ObtenerRoles();
-			return View(nameof(Edit), u);
-		}
+		  public ActionResult Perfil()
+        {
+            ViewData["Title"] = "Mi perfil";
+            var u = repositorio.ObtenerPorEmail(User.Identity.Name);
+            ViewBag.Roles = Usuario.ObtenerRoles();
+            if (TempData.ContainsKey("Id"))
+                ViewBag.Id = TempData["Id"];
+            if (TempData.ContainsKey("Mensaje"))
+                ViewBag.Mensaje = TempData["Mensaje"];
+            if (TempData.ContainsKey("Error"))
+                ViewBag.Error = TempData["Error"];
+            return View("Edit", u);
+        }
 
 		// GET: Usuarios/Edit/5
 		[Authorize(Policy = "Administrador")]
-		public ActionResult Edit(int id)
-		{
-			ViewData["Title"] = "Editar usuario";
-			var u = repositorio.ObtenerPorId(id);
-			ViewBag.Roles = Usuario.ObtenerRoles();
-			return View(u);
-		}
+		  public ActionResult Edit(int id)
+        {
+            ViewData["Title"] = "Editar usuario";
+            var u = repositorio.ObtenerPorId(id);
+            ViewBag.Roles = Usuario.ObtenerRoles();
+            if (TempData.ContainsKey("Mensaje"))
+                ViewBag.Mensaje = TempData["Mensaje"];
+            if (TempData.ContainsKey("Error"))
+                ViewBag.Error = TempData["Error"];
+            return View(u);
+        }
 
 		// POST: Usuarios/Edit/5
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		[Authorize]
-		public ActionResult Edit(int id, Usuario u)
-		{
-			var vista = nameof(Edit);//de que vista provengo
-			try
-			{
-				if (!User.IsInRole("Administrador"))//no soy admin
-				{
-					vista = nameof(Perfil);//solo puedo ver mi perfil
-					// El Id ya viene en la cookie: se compara directo, sin ir a la BD.
-					if (this.UsuarioId() != id)//si no es admin, solo puede modificarse él mismo
-						return RedirectToAction(nameof(Index), "Home");
-				}
-				// TODO: Add update logic here
+		   public ActionResult Edit(int id, Usuario u)
+        {
+            var vista = "Edit";
+            try
+            {
+                if (!User.IsInRole("Administrador"))
+                {
+                    vista = "Perfil";
+                    var usuarioActual = repositorio.ObtenerPorEmail(User.Identity.Name);
+                    if (usuarioActual.Id != id)//si no es admin, solo puede modificarse él mismo
+                        return RedirectToAction(nameof(Index), "Home");
+                    else
+                    {
+                        u.Rol = usuarioActual.Rol;
+                        repositorio.Modificacion(u);
+                        TempData["Mensaje"] = "Datos guardados correctamente"; 
+                        if (TempData.ContainsKey("Mensaje"))
+                            ViewBag.Mensaje = TempData["Mensaje"];
 
-				return RedirectToAction(vista);
-			}
-			catch (Exception ex)
-			{//colocar breakpoints en la siguiente línea por si algo falla
-				logger.LogError(ex, "Error al editar el usuario");
-				throw;
-			}
-		}
+                        return RedirectToAction("Perfil", new { id = id });
+                    }
+                }
+                else
+                {
+                    repositorio.Modificacion(u);
+                    TempData["Mensaje"] = "Datos guardados correctamente";
+
+                }
+
+                if (TempData.ContainsKey("Mensaje"))
+                    ViewBag.Mensaje = TempData["Mensaje"];
+
+                return RedirectToAction(nameof(Index));
+
+            }
+            catch(Exception ex)
+            {
+                ViewBag.Roles = Usuario.ObtenerRoles();
+                return View(vista, u);
+            }
+        }
 
 		// GET: Usuarios/Delete/5
 		[Authorize(Policy = "Administrador")]
 		public ActionResult Delete(int id)
 		{
-			// TODO: Add delete logic here
-			throw new NotImplementedException();
+			  var u = repositorio.ObtenerPorId(id);
+            if (TempData.ContainsKey("Mensaje"))
+                ViewBag.Mensaje = TempData["Mensaje"];
+            if (TempData.ContainsKey("Error"))
+                ViewBag.Error = TempData["Error"];
+            return View(u);
 		}
 
 		// POST: Usuarios/Delete/5
@@ -361,13 +394,84 @@ namespace InmobiliariaEpardo.Models
 			}
 		}
 
-		// GET: /salir
-		[Route("salir", Name = "logout")]
-		public async Task<ActionResult> Logout()
-		{
-			await HttpContext.SignOutAsync(
-					CookieAuthenticationDefaults.AuthenticationScheme);
-			return RedirectToAction("Index", "Home");
-		}
+		 // GET: Usuario/Logout
+        [Route("salir", Name = "logout")]
+        public async Task<ActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Index", "Home");
+        }
+
+		[HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize]
+        public ActionResult CambiarPass(int id, CambioClaveView cambio)
+        {
+            Usuario usuario = null;
+            try
+            {
+                usuario = repositorio.ObtenerPorId(id);
+                // verificar clave antigüa
+                var pass = Convert.ToBase64String(KeyDerivation.Pbkdf2(
+                        password: cambio.ClaveVieja ?? "",
+                        salt: System.Text.Encoding.ASCII.GetBytes(configuration["Salt"]),
+                        prf: KeyDerivationPrf.HMACSHA1,
+                        iterationCount: 1000,
+                        numBytesRequested: 256 / 8));
+
+                  
+                    if (ModelState.IsValid)
+                    {
+                       if (usuario.Clave != pass)
+                      {
+                        TempData["Error"] = "Clave actual incorrecta";
+                        //se rederige porque no hay vista de cambio de pass, está compartida con Edit
+                        if (usuario.Rol == 1)
+                            return RedirectToAction("Perfil", new { id = id });
+                        else
+                           return RedirectToAction("Edit", new { id = id });
+                       }
+
+                       usuario.Clave = Convert.ToBase64String(KeyDerivation.Pbkdf2(
+                            password: cambio.ClaveNueva,
+                            salt: System.Text.Encoding.ASCII.GetBytes(configuration["Salt"]),
+                            prf: KeyDerivationPrf.HMACSHA1,
+                            iterationCount: 1000,
+                            numBytesRequested: 256 / 8));
+                        repositorio.ModificarPass(usuario);
+                        TempData["Mensaje"] = "Contraseña actualizada correctamente";
+                        if (usuario.Rol == 1)
+                            return RedirectToAction(nameof(Index));
+                        else
+                            return RedirectToAction("Perfil", new { id = id });
+                    }
+                    else
+                    {
+                        foreach (ModelStateEntry modelState in ViewData.ModelState.Values)
+                        {
+                            foreach (ModelError error in modelState.Errors)
+                            {
+                                TempData["Error"] += error.ErrorMessage + "\n";
+                            }
+                        }
+                        
+
+                        if (usuario.Rol == 1)
+                        return RedirectToAction("Perfil", new { id = id });
+                        else
+                         return RedirectToAction("Edit", new { id = id });
+
+                }
+                
+          
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+                TempData["StackTrace"] = ex.StackTrace;
+                return RedirectToAction("Edit", new { id = id });
+            }
+        }
 	}
 }

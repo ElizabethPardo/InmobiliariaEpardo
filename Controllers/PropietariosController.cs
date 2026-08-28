@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using InmobiliariaEpardo.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,10 +19,13 @@ namespace InmobiliariaEpardo.Controllers
 
 		// Con inyección de dependencias (pedir en el ctor como parámetro)
 		private readonly IRepositorioPropietario repositorio;
+		private readonly IRepositorioUsuario repoUsuario;
+        private readonly IRepositorioInquilino repoInquilino;
+		   private readonly IRepositorioInmueble repoInmueble;
 		private readonly IConfiguration config;
 		private readonly ILogger<PropietariosController> logger;
 
-		public PropietariosController(IRepositorioPropietario repo, IConfiguration config, ILogger<PropietariosController> logger)
+		public PropietariosController(IRepositorioPropietario repo, IConfiguration config,IRepositorioUsuario repoUsuario, IRepositorioInquilino repoInquilino,IRepositorioInmueble repoInmueble, ILogger<PropietariosController> logger)
 		{
 			// Sin inyección de dependencias y sin usar el config (quitar el parámetro repo del ctor)
 			//this.repositorio = new RepositorioPropietario();
@@ -29,6 +33,9 @@ namespace InmobiliariaEpardo.Controllers
 			//this.repositorio = new RepositorioPropietario(config);
 			// Con inyección de dependencias
 			this.repositorio = repo;
+			 this.repoUsuario = repoUsuario;
+            this.repoInquilino = repoInquilino;
+            this.repoInmueble = repoInmueble;
 			this.config = config;
 			this.logger = logger;
 		}
@@ -131,87 +138,98 @@ namespace InmobiliariaEpardo.Controllers
 			}
 		}
 
-		// POST: Propietarios/Create
-		[HttpPost]
-		[ValidateAntiForgeryToken]
-		public ActionResult Create(Propietario propietario)
-		{
-			try
-			{
-				if (ModelState.IsValid)// Pregunta si el modelo es válido
-				{
-					// Reemplazo de clave plana por clave con hash
-					propietario.Clave = Convert.ToBase64String(KeyDerivation.Pbkdf2(
-							password: propietario.Clave,
-							salt: System.Text.Encoding.ASCII.GetBytes(config["Salt"]),
-							prf: KeyDerivationPrf.HMACSHA1,
-							iterationCount: 1000,
-							numBytesRequested: 256 / 8));
-					repositorio.Alta(propietario);
-					TempData["Id"] = propietario.IdPropietario;
-					return RedirectToAction(nameof(Index));
-				}
-				else
-					return View(propietario);
-			}
-			catch (Exception ex)
-			{//poner breakpoints para detectar errores
-				logger.LogError(ex, "Error en Create");
-				throw;
-			}
-		}
+	 // POST: PropietarioController/Create
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize]
+        public ActionResult Create(Propietario propietario)
+        {
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    var prop = repositorio.ObtenerPorEmail(propietario.Email);
+                    var user = repoUsuario.ObtenerPorEmail(propietario.Email);
+                    var inqui = repoInquilino.ObtenerPorEmail(propietario.Email);
 
-		// GET: Propietarios/Edit/5
-		public ActionResult Edit(int id)
-		{
-			try
-			{
-				var entidad = repositorio.ObtenerPorId(id);
-				return View(entidad);//pasa el modelo a la vista
-			}
-			catch (Exception ex)
-			{//poner breakpoints para detectar errores
-				logger.LogError(ex, "Error en Edit");
-				throw;
-			}
-		}
+                    if (user == null && inqui == null && prop == null)
+                    {
+                       propietario.Clave = Convert.ToBase64String(KeyDerivation.Pbkdf2(
+                       password: propietario.Clave,
+                       salt: System.Text.Encoding.ASCII.GetBytes(config["Salt"]),
+                       prf: KeyDerivationPrf.HMACSHA1,
+                       iterationCount: 1000,
+                       numBytesRequested: 256 / 8));
+                        repositorio.Alta(propietario);
+                        TempData["Id"] = propietario.Id;
+                        return RedirectToAction(nameof(Index));
 
-		// POST: Propietarios/Edit/5
-		[HttpPost]
-		[ValidateAntiForgeryToken]
-		//public ActionResult Edit(int id, IFormCollection collection)
-		public ActionResult Edit(int id, Propietario entidad)
-		{
-			// Si en lugar de IFormCollection ponemos Propietario, el enlace de datos lo hace el sistema
-			try
-			{
-				var p = repositorio.ObtenerPorId(id);
-				if (p == null)
-					return NotFound();
-				// En caso de ser necesario usar: 
-				//
-				//Convert.ToInt32(collection["CAMPO"]);
-				//Convert.ToDecimal(collection["CAMPO"]);
-				//Convert.ToDateTime(collection["CAMPO"]);
-				//int.Parse(collection["CAMPO"]);
-				//decimal.Parse(collection["CAMPO"]);
-				//DateTime.Parse(collection["CAMPO"]);
-				////////////////////////////////////////
-				p.Nombre = entidad.Nombre;
-				p.Apellido = entidad.Apellido;
-				p.Dni = entidad.Dni;
-				p.Email = entidad.Email;
-				p.Telefono = entidad.Telefono;
-				repositorio.Modificacion(p);
-				TempData["Mensaje"] = "Datos guardados correctamente";
-				return RedirectToAction(nameof(Index));
-			}
-			catch (Exception ex)
-			{//poner breakpoints para detectar errores
-				logger.LogError(ex, "Error en Edit");
-				throw;
-			}
-		}
+                    }
+                    else
+                    {
+                        TempData["Error"] = "El Email ingresado ya se encuentra registrado en el sistema! ";
+                        ViewBag.Error = TempData["Error"];
+                        return View();
+                    }
+                }
+                else
+                    return View(propietario);
+                 }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+                ViewBag.StackTrace = ex.StackTrace;
+                return View(propietario);
+            }
+        }
+
+		[HttpGet]
+  		[Authorize]
+        public ActionResult Edit(int id)
+        {
+            var p = repositorio.ObtenerPorId(id);
+            if (TempData.ContainsKey("Mensaje"))
+                ViewBag.Mensaje = TempData["Mensaje"];
+            if (TempData.ContainsKey("Error"))
+                ViewBag.Error = TempData["Error"];
+            return View(p);
+        }
+
+   // POST: PropietarioController/Edit/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize]
+
+        public ActionResult Edit(int id, Propietario p)
+        {
+            try
+            {
+                var prop = repositorio.ObtenerPorEmail(p.Email);
+                var user = repoUsuario.ObtenerPorEmail(p.Email);
+                var inqui = repoInquilino.ObtenerPorEmail(p.Email);
+
+                if (user == null && inqui == null && (prop == null || prop.Email == p.Email))
+                {
+                    repositorio.Modificacion(p);
+                    TempData["Mensaje"] = "Datos guardados correctamente";
+                    return RedirectToAction(nameof(Index));
+                }
+                else
+                {
+                    TempData["Error"] = "El Email ingresado ya se encuentra registrado en el sistema! ";
+                    ViewBag.Error = TempData["Error"];
+                    return View(p);
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+                ViewBag.StackTrate = ex.StackTrace;
+                return View(p);
+            }
+        }
+
+
 
 		// POST: Propietarios/Guardar/5
 		[HttpPost]
@@ -301,37 +319,48 @@ namespace InmobiliariaEpardo.Controllers
 			}
 		}
 
-		// GET: Propietarios/Delete/5
-		public ActionResult Eliminar(int id)
-		{
-			try
-			{
-				var entidad = repositorio.ObtenerPorId(id);
-				return View(entidad);
-			}
-			catch (Exception ex)
-			{//poner breakpoints para detectar errores
-				logger.LogError(ex, "Error en Eliminar");
-				throw;
-			}
-		}
+	    // GET: PropietarioController/Delete/5
+		[HttpGet]
+        [Authorize(Policy = "Administrador")]
+        public ActionResult Delete(int id)
+        {
+            var p = repositorio.ObtenerPorId(id);
+            if (TempData.ContainsKey("Mensaje"))
+                ViewBag.Mensaje = TempData["Mensaje"];
+            if (TempData.ContainsKey("Error"))
+                ViewBag.Error = TempData["Error"];
+            return View(p);
+        }
 
-		// POST: Propietarios/Delete/5
-		[HttpPost]
-		[ValidateAntiForgeryToken]
-		public ActionResult Eliminar(int id, Propietario entidad)
-		{
-			try
-			{
-				repositorio.Baja(id);
-				TempData["Mensaje"] = "Eliminación realizada correctamente";
-				return RedirectToAction(nameof(Index));
-			}
-			catch (Exception ex)
-			{//poner breakpoints para detectar errores
-				logger.LogError(ex, "Error en Eliminar");
-				throw;
-			}
-		}
+		      // POST: PropietarioController/Delete/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = "Administrador")]
+        public ActionResult Delete(int id, Propietario entidad)
+        {
+            try
+            {
+                var inmuebles = repoInmueble.BuscarPorPropietario(id);
+                entidad = repositorio.ObtenerPorId(id);
+                if (inmuebles.Count() == 0)
+                {
+                    repositorio.Baja(id);
+                    TempData["Mensaje"] = "Eliminación realizada correctamente";
+                    return RedirectToAction(nameof(Index));
+                }
+                else 
+                {
+                    ViewBag.Error = "No se puede eliminar el propietario ya que posee inmuebles registrados";
+                    return View(entidad);
+                }
+            }
+                
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+                ViewBag.StackTrate = ex.StackTrace;
+                return View(entidad);
+            }
+        }
 	}
 }
