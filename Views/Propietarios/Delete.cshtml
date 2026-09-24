@@ -47,8 +47,14 @@
         </dd>
     </dl>
 
-    <form asp-action="Delete">
+    <form asp-controller="Propietarios" asp-action="Delete" asp-route-id="@Model.Id"
+      method="post">    
+      @Html.AntiForgeryToken()
         <input type="submit" value="Eliminar" class="btn btn-danger" /> 
-        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+           <a asp-controller="Propietarios"
+       asp-action="Index"
+       class="btn btn-secondary">
+        Volver
+    </a>
     </form>
 </div>

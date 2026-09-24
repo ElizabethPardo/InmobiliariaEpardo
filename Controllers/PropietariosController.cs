@@ -11,29 +11,21 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Configuration;
 
 namespace InmobiliariaEpardo.Controllers
-{
+{	
+	[Authorize] 
 	public class PropietariosController : Controller
 	{
-		// Sin inyección de dependencias (crear dentro del ctor)
-		//private readonly RepositorioPropietario repositorio;
-
-		// Con inyección de dependencias (pedir en el ctor como parámetro)
 		private readonly IRepositorioPropietario repositorio;
 		private readonly IRepositorioUsuario repoUsuario;
         private readonly IRepositorioInquilino repoInquilino;
-		   private readonly IRepositorioInmueble repoInmueble;
+		private readonly IRepositorioInmueble repoInmueble;
 		private readonly IConfiguration config;
 		private readonly ILogger<PropietariosController> logger;
 
 		public PropietariosController(IRepositorioPropietario repo, IConfiguration config,IRepositorioUsuario repoUsuario, IRepositorioInquilino repoInquilino,IRepositorioInmueble repoInmueble, ILogger<PropietariosController> logger)
 		{
-			// Sin inyección de dependencias y sin usar el config (quitar el parámetro repo del ctor)
-			//this.repositorio = new RepositorioPropietario();
-			// Sin inyección de dependencias y pasando el config (quitar el parámetro repo del ctor)
-			//this.repositorio = new RepositorioPropietario(config);
-			// Con inyección de dependencias
 			this.repositorio = repo;
-			 this.repoUsuario = repoUsuario;
+			this.repoUsuario = repoUsuario;
             this.repoInquilino = repoInquilino;
             this.repoInmueble = repoInmueble;
 			this.config = config;
@@ -60,7 +52,7 @@ namespace InmobiliariaEpardo.Controllers
 				return View(lista);
 			}
 			catch (Exception ex)
-			{// Poner breakpoints para detectar errores
+			{
 				logger.LogError(ex, "Error en Index");
 				throw;
 			}
@@ -75,7 +67,7 @@ namespace InmobiliariaEpardo.Controllers
 				return View(entidad);
 			}
 			catch (Exception ex)
-			{//poner breakpoints para detectar errores
+			{
 				logger.LogError(ex, "Error en Details");
 				throw;
 			}
@@ -103,7 +95,7 @@ namespace InmobiliariaEpardo.Controllers
 				return View();
 			}
 			catch (Exception ex)
-			{//poner breakpoints para detectar errores
+			{
 				logger.LogError(ex, "Error en Busqueda");
 				throw;
 			}
@@ -132,13 +124,13 @@ namespace InmobiliariaEpardo.Controllers
 				return View();
 			}
 			catch (Exception ex)
-			{//poner breakpoints para detectar errores
+			{
 				logger.LogError(ex, "Error en Create");
 				throw;
 			}
 		}
 
-	 // POST: PropietarioController/Create
+	    // POST: PropietarioController/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize]
@@ -195,7 +187,7 @@ namespace InmobiliariaEpardo.Controllers
             return View(p);
         }
 
-   // POST: PropietarioController/Edit/5
+   		// POST: PropietarioController/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize]
@@ -229,8 +221,6 @@ namespace InmobiliariaEpardo.Controllers
             }
         }
 
-
-
 		// POST: Propietarios/Guardar/5
 		[HttpPost]
 		[ValidateAntiForgeryToken]
@@ -258,7 +248,7 @@ namespace InmobiliariaEpardo.Controllers
 				return Ok(res);
 			}
 			catch (Exception ex)
-			{//poner breakpoints para detectar errores
+			{
 				return BadRequest(ex.Message);
 			}
 		}
@@ -271,9 +261,9 @@ namespace InmobiliariaEpardo.Controllers
 			Propietario? propietario = null;
 			try
 			{
-				// recuperar propietario original
+				
 				propietario = repositorio.ObtenerPorId(id);
-				// verificar clave antigüa
+		
 				var pass = Convert.ToBase64String(KeyDerivation.Pbkdf2(
 					password: cambio.ClaveVieja ?? "",
 					salt: System.Text.Encoding.ASCII.GetBytes(config["Salt"] ?? ""),
@@ -332,7 +322,7 @@ namespace InmobiliariaEpardo.Controllers
             return View(p);
         }
 
-		      // POST: PropietarioController/Delete/5
+		// POST: PropietarioController/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = "Administrador")]

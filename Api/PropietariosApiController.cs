@@ -23,16 +23,16 @@ using MimeKit;
 
 namespace InmobiliariaEpardo.Api
 {
-	[Route("api/[controller]")]
+	[Route("api/Propietarios")]
 	[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 	[ApiController]
-	public class PropietariosController : ControllerBase  //
+	public class PropietariosApiController  : ControllerBase  //
 	{
 		private readonly DataContext contexto;
 		private readonly IConfiguration config;
 		private readonly IWebHostEnvironment environment;
 
-		public PropietariosController(DataContext contexto, IConfiguration config, IWebHostEnvironment env)
+		public PropietariosApiController (DataContext contexto, IConfiguration config, IWebHostEnvironment env)
 		{
 			this.contexto = contexto;
 			this.config = config;

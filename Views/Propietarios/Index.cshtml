@@ -75,7 +75,7 @@
                         <a asp-action="Edit" asp-route-id="@item.Id" title="Editar"><i class="fas fa-edit"></i></a>&nbsp;
                         @if (ViewContext.HttpContext.User.IsInRole("Administrador"))
                         {
-                            <a asp-action="Delete" asp-route-id="@item.Id" title="Eliminar"><i class="fas fa-trash-alt"></i></a>
+                            <a asp-controller="Propietarios" asp-action="Delete" asp-route-id="@item.Id" title="Eliminar"><i class="fas fa-trash-alt"></i></a>
                         }
 
                         &nbsp; <a asp-action="PorPropietario" asp-controller="Inmueble" asp-route-id="@item.Id" title="Propiedades"><i class="fas fa-building"></i></a>

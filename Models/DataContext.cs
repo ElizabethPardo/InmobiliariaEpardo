@@ -14,7 +14,7 @@ namespace InmobiliariaEpardo.Models
 		}
 		public DbSet<Propietario> Propietarios { get; set; }
 		public DbSet<Inquilino> Inquilinos { get; set; }
-		//public DbSet<Inmueble> Inmuebles { get; set; }
+		public DbSet<Inmueble> Inmuebles { get; set; }
 		public DbSet<Usuario> Usuarios { get; set; }
 		public DbSet<Conectado> Conectados { get; set; }
 	}
